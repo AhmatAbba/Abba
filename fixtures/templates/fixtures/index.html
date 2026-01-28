@@ -1,0 +1,116 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Football Hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'fixtures/style.css' %}">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Football Hub</h1>
+            <div class="subtitle">Live Scores & Fixtures</div>
+        </header>
+
+        <div class="filters-container">
+            <!-- Main Live Toggle -->
+            <div class="main-filters">
+                <a href="?live=all" class="btn {% if request.GET.live %}active{% endif %}">
+                    <span class="live-dot"></span> Live Now
+                </a>
+            </div>
+
+            <!-- Date Navigator -->
+            <div class="date-scroll">
+                {% for d in dates_list %}
+                <a href="?date={{ d.date }}" class="date-chip {% if d.is_active %}active{% endif %}">
+                    {{ d.label }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% if error_message %}
+        <div class="error-banner">
+            {{ error_message }}
+        </div>
+        {% endif %}
+
+        <div class="matches-grid">
+            {% if matches %}
+            {% for match in matches %}
+            <div class="match-card">
+                <div class="league-info">
+                    <img src="{{ match.league.logo }}" alt="{{ match.league.name }}" class="league-logo" loading="lazy">
+                    <span class="league-name">{{ match.league.id }} - {{ match.league.name }}</span>
+                </div>
+
+                <div class="match-content">
+                    <!-- Home Team -->
+                    <div class="team">
+                        <img src="{{ match.teams.home.logo }}" alt="{{ match.teams.home.name }}" class="team-logo"
+                            loading="lazy">
+                        <span class="team-name">{{ match.teams.home.name }}</span>
+                    </div>
+
+                    <!-- Score / Time -->
+                    <div class="score-container">
+                        {% if match.fixture.status.short == 'NS' or match.fixture.status.short == 'TBD' %}
+                        <div class="match-time" data-timestamp="{{ match.fixture.timestamp }}">
+                            --:--
+                        </div>
+                        {% else %}
+                        <div class="score">
+                            {{ match.goals.home }} - {{ match.goals.away }}
+                        </div>
+                        {% endif %}
+
+                        <div
+                            class="match-status {% if match.fixture.status.short == '1H' or match.fixture.status.short == '2H' or match.fixture.status.short == 'HT' or match.fixture.status.short == 'ET' or match.fixture.status.short == 'P' %}status-live{% elif match.fixture.status.short == 'FT' or match.fixture.status.short == 'AET' or match.fixture.status.short == 'PEN' %}status-ft{% endif %}">
+                            {{ match.fixture.status.long }}
+                            {% if match.fixture.status.elapsed %}
+                            <span style="font-size: 0.8em; margin-left: 4px;">{{ match.fixture.status.elapsed }}'</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Away Team -->
+                    <div class="team">
+                        <img src="{{ match.teams.away.logo }}" alt="{{ match.teams.away.name }}" class="team-logo"
+                            loading="lazy">
+                        <span class="team-name">{{ match.teams.away.name }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="no-matches">
+                <h2>No matches found</h2>
+                <p>Try checking upcoming fixtures or click "Upcoming" above.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const timeElements = document.querySelectorAll('.match-time');
+            timeElements.forEach(el => {
+                const timestamp = el.getAttribute('data-timestamp');
+                if (timestamp) {
+                    const date = new Date(timestamp * 1000);
+                    el.textContent = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
